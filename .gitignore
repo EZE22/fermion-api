@@ -20,3 +20,6 @@ pom.xml.asc
 
 # secrets
 .env
+
+# generated reports (contain real student PII)
+/reports

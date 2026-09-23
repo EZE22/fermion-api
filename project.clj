@@ -5,7 +5,8 @@
             :url "https://www.eclipse.org/legal/epl-2.0/"}
   :dependencies [[org.clojure/clojure "1.12.2"]
                  [clj-http "3.13.0"]
-                 [cheshire "5.13.0"]]
+                 [cheshire "5.13.0"]
+                 [org.clojure/data.csv "1.1.0"]]
   :java-source-paths ["java"]
   :javac-options ["--release" "21"]
   :repl-options {:init-ns fermion-api.core})

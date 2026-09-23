@@ -38,6 +38,11 @@
                       :path path
                       :response parsed}))
     (let [output (-> parsed first :output)]
+      (when (nil? output)
+        (throw (ex-info (str "Unexpected Fermion API response shape for " path)
+                         {:type ::unexpected-response
+                          :path path
+                          :response parsed})))
       (when (= "error" (:status output))
         (throw (ex-info (str "Fermion API returned an error for " path ": "
                               (or (:errorMessage output) (:error output) (:message output) "unknown error"))
