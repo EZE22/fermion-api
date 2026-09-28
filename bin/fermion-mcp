@@ -1,0 +1,8 @@
+#!/bin/sh
+# Launches the fermion-api MCP server for clients (such as Claude Desktop)
+# that start it outside the project folder with a minimal environment.
+# Nothing here may print to stdout: stdout is the MCP protocol channel.
+export JAVA_HOME="/Users/pciadm/Library/Java/JavaVirtualMachines/openjdk-21.0.1/Contents/Home"
+export PATH="$JAVA_HOME/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+cd "/Applications/fermion-api-project/fermion-api" || exit 1
+exec lein run -m fermion-api.mcp-server
