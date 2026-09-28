@@ -102,17 +102,16 @@
   summarizes each week's items by type (completed/total), reusing
   summarize-course-items. Returns a sorted vector of
   {:week n :by-type {type {:completed n :total n}}} maps. Items before
-  the first \"Week N: ...\" boundary are dropped (they aren't part of
-  any week)."
+  the first \"Week N: ...\" boundary (course intro material) are grouped
+  under :week nil, sorted first, and labeled \"Intro\" in reports."
   [course-items]
   (->> course-items
        tag-items-with-week
-       (remove #(nil? (:week %)))
        (group-by :week)
        (map (fn [[week items]]
               {:week week
                :by-type (summarize-course-items items)}))
-       (sort-by :week)
+       (sort-by #(or (:week %) -1))
        vec))
 
 (defn- title->slug
@@ -169,7 +168,7 @@
          (str/join "\n"
                    (mapcat (fn [{:keys [week by-type]}]
                              (map (fn [[item-type {:keys [completed total]}]]
-                                    (str "| " week " | " item-type " | " completed " | " total " |"))
+                                    (str "| " (or week "Intro") " | " item-type " | " completed " | " total " |"))
                                   (sort-by key by-type)))
                            weekly-item-breakdown)))))
 
@@ -233,7 +232,7 @@
   (mapcat (fn [{:keys [weekly-item-breakdown]}]
             (mapcat (fn [{:keys [week by-type]}]
                       (map (fn [[item-type {:keys [completed total]}]]
-                             [name email week item-type completed total])
+                             [name email (or week "Intro") item-type completed total])
                            (sort-by key by-type)))
                     weekly-item-breakdown))
           courses))
@@ -249,12 +248,12 @@
   one email (bad email, no data, API error) is caught, logged as a
   warning, and skipped rather than aborting the whole batch.
 
-  Writes that same set of results to two files under reports/ (directory
-  created if needed), sharing one timestamp:
-    - lms-report-<timestamp>.md  - one section per student
-    - lms-report-<timestamp>.csv - one row per student per course
+  Writes the results to reports/lms-report-<timestamp>.csv (one row per
+  student per course; directory created if needed). Writes nothing if no
+  students are included.
 
-  Returns {:markdown <path> :csv <path>}.
+  Returns {:csv <path> :count <n>}, or {:csv nil :count 0} when no
+  students are included.
 
   get-user-detailed-analytics-data is rate limited to 60 requests/minute;
   once the batch exceeds ~25 students, a small delay is added between
@@ -272,15 +271,15 @@
                        emails)
         _ (.mkdirs (io/file "reports"))
         timestamp (.format (LocalDateTime/now) (DateTimeFormatter/ofPattern "yyyyMMdd-HHmmss"))
-        md-path (str "reports/lms-report-" timestamp ".md")
-        csv-path (str "reports/lms-report-" timestamp ".csv")
-        md-content (str "# LMS Student Progress Report\n\n"
-                         "Generated: " (str (LocalDateTime/now)) "\n\n"
-                         (str/join "\n---\n\n" (map format-student-report-md reports)))]
-    (spit md-path md-content)
-    (write-csv-report reports csv-path)
-    (println "Wrote report for" (count reports) "of" (count emails) "students to" md-path "and" csv-path)
-    {:markdown md-path :csv csv-path}))
+        csv-path (str "reports/lms-report-" timestamp ".csv")]
+    (if (empty? reports)
+      (do
+        (println "Batch report -> no students included; no files written")
+        {:csv nil :count 0})
+      (do
+        (write-csv-report reports csv-path)
+        (println "Wrote report for" (count reports) "of" (count emails) "students to" csv-path)
+        {:csv csv-path :count (count reports)}))))
 
 (defn- slugify
   [s]

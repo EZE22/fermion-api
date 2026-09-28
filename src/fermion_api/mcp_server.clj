@@ -155,14 +155,18 @@
           (text-result (str "generate-batch-report failed: " (.getMessage ^Throwable error)
                             (log-section log))
                        true)
-          (let [{:keys [markdown csv]} value]
+          (let [{csv :csv included :count} value
+                none? (zero? included)]
             (text-result
-              (str "Batch report written for " (count emails) " requested students\n"
-                   "Markdown: " (abs-path markdown) "\n"
-                   "CSV: " (abs-path csv) "\n"
+              (str "Batch report\n"
+                   "Students included: " included " of " (count emails) " requested\n"
+                   (if none?
+                     "Files: none written\n\nNo students were included. Check that the emails are registered in Fermion.\n"
+                     (str "Report CSV: " (abs-path csv) "\n"))
                    (log-section log)
-                   (file-section "report markdown" markdown))
-              false)))))))
+                   (when-not none?
+                     (file-section "report CSV" csv)))
+              none?)))))))
 
 ;; ---------------------------------------------------------------------------
 ;; Server
@@ -185,7 +189,7 @@
                        course-report-schema)
                  (handler course-report-handler))
       (.toolCall (tool "generate_batch_report"
-                       "Generates a multi-course Fermion LMS progress report covering every course each given student is enrolled in. Writes timestamped .md and .csv files under reports/ in the fermion-api project. Returns the file paths, any per-student warnings, and the report markdown. Takes a few seconds per student; batches over 25 students are throttled to stay under Fermion's rate limit."
+                       "Generates a multi-course Fermion LMS progress report covering every course each given student is enrolled in. Writes a timestamped CSV file (one row per student per course) under reports/ in the fermion-api project. Returns the file path, how many students were included, any per-student warnings, and the CSV contents. Takes a few seconds per student; batches over 25 students are throttled to stay under Fermion's rate limit."
                        batch-report-schema)
                  (handler batch-report-handler))
       (.build)))
