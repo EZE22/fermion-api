@@ -23,3 +23,7 @@ pom.xml.asc
 
 # generated reports (contain real student PII)
 /reports
+
+# MCP test artifacts
+mcp-*-results.md
+project-snapshot.md

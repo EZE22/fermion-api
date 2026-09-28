@@ -129,7 +129,7 @@
           (text-result (str "generate-course-report failed: " (.getMessage ^Throwable error)
                             (log-section log))
                        true)
-          (let [{folder :folder included :count} value
+          (let [{folder :folder included :count csv :csv weekly-csv :weekly-csv} value
                 none? (zero? included)]
             (text-result
               (str "Course report: " course-title "\n"
@@ -137,10 +137,11 @@
                    "Folder: " (abs-path folder) "\n"
                    (if none?
                      "Files: none written\n\nNo students were included. Check that course_title exactly matches the Fermion course title and that the students are enrolled in it.\n"
-                     "Files: latest.md, latest.csv, weekly-activity-latest.csv (plus timestamped copies)\n")
+                     (str "Report CSV: " (abs-path csv) "\n"
+                          "Weekly activity CSV: " (abs-path weekly-csv) "\n"))
                    (log-section log)
                    (when-not none?
-                     (file-section "latest.md" (str folder "/latest.md"))))
+                     (file-section "report CSV" csv)))
               none?)))))))
 
 (defn- batch-report-handler
@@ -180,7 +181,7 @@
                          (.tools true)
                          (.build)))
       (.toolCall (tool "generate_course_report"
-                       "Generates a single-course Fermion LMS progress report for the given students. Writes .md and .csv files (including a weekly activity CSV) under reports/<course-slug>/ in the fermion-api project. Returns the output folder, how many students were included, any per-student warnings, and the report markdown. Students not enrolled in the course are skipped. Takes a few seconds per student; batches over 25 students are throttled to stay under Fermion's rate limit."
+                       "Generates a single-course Fermion LMS progress report for the given students. Writes two timestamped CSV files (a per-student report and a weekly activity breakdown) under reports/<course-slug>/ in the fermion-api project. Returns the file paths, how many students were included, any per-student warnings, and the report CSV contents. Students not enrolled in the course are skipped. Takes a few seconds per student; batches over 25 students are throttled to stay under Fermion's rate limit."
                        course-report-schema)
                  (handler course-report-handler))
       (.toolCall (tool "generate_batch_report"

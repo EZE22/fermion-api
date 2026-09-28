@@ -302,10 +302,13 @@
   student whose data fails to load - including the extra course-progress
   fetch - is caught, logged as a warning, and skipped too.
 
-  Writes both a timestamped pair and an overwritten \"latest\" pair
-  (.md and .csv, in the same format generate-batch-report writes) under
-  reports/<slugified-course-title>/, and prints a one-line summary
-  (course, folder, student count). Returns {:folder <path> :count <n>}.
+  Writes two timestamped CSVs under reports/<slugified-course-title>/:
+  lms-report-<timestamp>.csv (one row per student, same columns as
+  generate-batch-report's CSV) and weekly-activity-<timestamp>.csv (one
+  row per student per week per item type). Writes nothing if no students
+  are included. Prints a one-line summary (course, folder, student count).
+  Returns {:folder <path> :count <n> :csv <path> :weekly-csv <path>}, or
+  {:folder <path> :count 0} when no students are included.
 
   get-user-detailed-analytics-data is rate limited to 60 requests/minute;
   once `emails` exceeds ~25 students, a small delay is added between
@@ -335,17 +338,12 @@
         {:folder folder :count 0})
       (let [_ (.mkdirs (io/file folder))
             timestamp (.format (LocalDateTime/now) (DateTimeFormatter/ofPattern "yyyyMMdd-HHmmss"))
-            md-content (str "# Course Progress Report: " course-title "\n\n"
-                             "Generated: " (str (LocalDateTime/now)) "\n\n"
-                             (str/join "\n---\n\n" (map format-student-report-md reports)))]
-        (spit (str folder "/lms-report-" timestamp ".md") md-content)
-        (spit (str folder "/latest.md") md-content)
-        (write-csv-report reports (str folder "/lms-report-" timestamp ".csv"))
-        (write-csv-report reports (str folder "/latest.csv"))
-        (write-weekly-csv-report reports (str folder "/weekly-activity-" timestamp ".csv"))
-        (write-weekly-csv-report reports (str folder "/weekly-activity-latest.csv"))
+            csv-path (str folder "/lms-report-" timestamp ".csv")
+            weekly-csv-path (str folder "/weekly-activity-" timestamp ".csv")]
+        (write-csv-report reports csv-path)
+        (write-weekly-csv-report reports weekly-csv-path)
         (println "Course report for" course-title "->" folder "|" (count reports) "students included")
-        {:folder folder :count (count reports)}))))
+        {:folder folder :count (count reports) :csv csv-path :weekly-csv weekly-csv-path}))))
 
 (defn generate-all-reports
   [x]
