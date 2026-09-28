@@ -328,20 +328,24 @@
                            (when throttle? (Thread/sleep 1100))
                            result))
                        emails)
-        folder (str "reports/" (slugify course-title))
-        _ (.mkdirs (io/file folder))
-        timestamp (.format (LocalDateTime/now) (DateTimeFormatter/ofPattern "yyyyMMdd-HHmmss"))
-        md-content (str "# Course Progress Report: " course-title "\n\n"
-                         "Generated: " (str (LocalDateTime/now)) "\n\n"
-                         (str/join "\n---\n\n" (map format-student-report-md reports)))]
-    (spit (str folder "/lms-report-" timestamp ".md") md-content)
-    (spit (str folder "/latest.md") md-content)
-    (write-csv-report reports (str folder "/lms-report-" timestamp ".csv"))
-    (write-csv-report reports (str folder "/latest.csv"))
-    (write-weekly-csv-report reports (str folder "/weekly-activity-" timestamp ".csv"))
-    (write-weekly-csv-report reports (str folder "/weekly-activity-latest.csv"))
-    (println "Course report for" course-title "->" folder "|" (count reports) "students included")
-    {:folder folder :count (count reports)}))
+        folder (str "reports/" (slugify course-title))]
+    (if (empty? reports)
+      (do
+        (println "Course report for" course-title "-> no students included; no files written")
+        {:folder folder :count 0})
+      (let [_ (.mkdirs (io/file folder))
+            timestamp (.format (LocalDateTime/now) (DateTimeFormatter/ofPattern "yyyyMMdd-HHmmss"))
+            md-content (str "# Course Progress Report: " course-title "\n\n"
+                             "Generated: " (str (LocalDateTime/now)) "\n\n"
+                             (str/join "\n---\n\n" (map format-student-report-md reports)))]
+        (spit (str folder "/lms-report-" timestamp ".md") md-content)
+        (spit (str folder "/latest.md") md-content)
+        (write-csv-report reports (str folder "/lms-report-" timestamp ".csv"))
+        (write-csv-report reports (str folder "/latest.csv"))
+        (write-weekly-csv-report reports (str folder "/weekly-activity-" timestamp ".csv"))
+        (write-weekly-csv-report reports (str folder "/weekly-activity-latest.csv"))
+        (println "Course report for" course-title "->" folder "|" (count reports) "students included")
+        {:folder folder :count (count reports)}))))
 
 (defn generate-all-reports
   [x]

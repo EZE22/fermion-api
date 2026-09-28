@@ -135,11 +135,12 @@
               (str "Course report: " course-title "\n"
                    "Students included: " included " of " (count emails) " requested\n"
                    "Folder: " (abs-path folder) "\n"
-                   "Files: latest.md, latest.csv, weekly-activity-latest.csv (plus timestamped copies)\n"
-                   (when none?
-                     "\nNo students were included. Check that course_title exactly matches the Fermion course title and that the students are enrolled in it.\n")
+                   (if none?
+                     "Files: none written\n\nNo students were included. Check that course_title exactly matches the Fermion course title and that the students are enrolled in it.\n"
+                     "Files: latest.md, latest.csv, weekly-activity-latest.csv (plus timestamped copies)\n")
                    (log-section log)
-                   (file-section "latest.md" (str folder "/latest.md")))
+                   (when-not none?
+                     (file-section "latest.md" (str folder "/latest.md"))))
               none?)))))))
 
 (defn- batch-report-handler
