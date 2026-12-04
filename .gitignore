@@ -27,3 +27,4 @@ pom.xml.asc
 # MCP test artifacts
 mcp-*-results.md
 project-snapshot.md
+/resources/functions
